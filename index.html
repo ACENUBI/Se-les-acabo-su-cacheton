@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misión 0 Cachetes Pa La Foto</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💪</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: #030712;
+      background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.12), transparent);
+    }
+    .progress-bar { transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+    .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(16, 185, 129, 0.08); }
+    .check-box {
+      width: 20px; height: 20px; min-width: 20px;
+      border: 2px solid #4b5563; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s ease; cursor: pointer; background: transparent;
+    }
+    .check-box.checked { background: #10b981; border-color: #10b981; }
+    .check-box.checked::after { content: '✓'; color: white; font-size: 12px; font-weight: 700; }
+    .radio-box {
+      width: 20px; height: 20px; min-width: 20px;
+      border: 2px solid #4b5563; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s ease; cursor: pointer; background: transparent;
+    }
+    .radio-box.checked { border-color: #10b981; }
+    .radio-box.checked::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #10b981; }
+    .cal-cell {
+      width: 14px; height: 14px; border-radius: 3px;
+      transition: transform 0.1s ease;
+    }
+    .cal-cell:hover { transform: scale(1.4); }
+    @media (max-width: 640px) {
+      .cal-cell { width: 11px; height: 11px; border-radius: 2px; }
+    }
+    input::placeholder { color: #6b7280; }
+    .neon-glow { box-shadow: 0 0 15px rgba(16, 185, 129, 0.3); }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: white; font-weight: 600; padding: 8px 18px;
+      border-radius: 12px; border: none; cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-danger {
+      background: #dc2626; color: white; font-weight: 600;
+      padding: 8px 18px; border-radius: 12px; border: none; cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn-danger:hover { opacity: 0.85; }
+    .btn-outline {
+      background: transparent; color: #d1d5db; font-weight: 500;
+      padding: 6px 14px; border-radius: 10px; border: 1px solid #374151;
+      cursor: pointer; transition: background 0.15s ease; font-size: 14px;
+    }
+    .btn-outline:hover { background: #1f2937; }
+    .btn-ghost {
+      background: transparent; border: none; color: #9ca3af;
+      cursor: pointer; padding: 6px; border-radius: 8px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .btn-ghost:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+  </style>
+</head>
+<body class="min-h-screen text-white p-4 sm:p-6">
+  <div id="root"></div>
+
+  <script type="module">
+    import { createElement as h, useState, useEffect, useMemo, useCallback } from 'https://esm.sh/react@18.3.1';
+    import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
+    import htm from 'https://esm.sh/htm@3.1.1';
+
+    const html = htm.bind(h);
+
+    // ─── CONSTANTS & DATA ───
+
+    const meals = [
+      {
+        id: "desayuno",
+        name: "Desayuno para flojos 🥤",
+        steps: [
+          { label: "Líquido", options: ["300-400 ml de líquidos (puede ser mitad agua y mitad leche deslactosada alta en proteína)"] },
+          { label: "Proteína", options: ["1 medida proteína"] },
+          { label: "Creatina", options: ["1 medida creatina"] },
+          { label: "Espirulina", options: ["1 medida espirulina"] },
+          { label: "Granos", options: ["1/2 taza avena + 1/4 taza amaranto"] },
+          { label: "Antioxidantes", options: ["1 taza frutos rojos + canela + 1 cda cacao"] },
+          { label: "Grasa", options: ["8 nueces/almendras + 1 cda linaza"] },
+        ],
+      },
+      {
+        id: "comida",
+        name: "Comida 1:2:1 🍽️",
+        steps: [
+          { label: "Proteína", options: ["200 g pollo", "200 g pescado", "200 g res"] },
+          { label: "Carbohidrato", options: ["1 taza arroz", "1 taza papa", "1 taza pasta", "4 tortillas"] },
+          { label: "Leguminosa", options: ["1/2 taza frijoles"] },
+          { label: "Fibra", options: ["1-2 tazas vegetales"] },
+          { label: "Grasa", options: ["1/3 aguacate (puedes prepararlo en guacamole como te gusta)"] },
+        ],
+      },
+      {
+        id: "cena",
+        name: "Cena de huevos 🍳",
+        steps: [
+          { label: "Proteína", options: ["5 huevos"] },
+          { label: "Fibra", options: ["Vegetales (champiñón, calabaza, espinaca...)"] },
+          { label: "Base", options: ["2 rebanadas pan masa madre", "2 paquetes salmas", "1 taza arroz", "4 tortillas"] },
+          { label: "Extra", options: ["1 cda mayonesa (opcional)"] },
+        ],
+      },
+    ];
+
+    const doses = ["Desayuno 🚀", "Comida ⚡", "5pm 🎯", "Cena 🌙"];
+    const dayNames = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+    const DAILY_HISTORY_KEY = "dailyProgressHistory";
+
+    // ─── UTILITIES ───
+
+    function getToday() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function readStorage(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function getLevelFromXp(xp) {
+      if (xp >= 300) return "Nivel 4: Elite 👑";
+      if (xp >= 150) return "Nivel 3: Atleta metabólico 🏃‍♀️";
+      if (xp >= 50) return "Nivel 2: Consistente 🌟";
+      return "Nivel 1: Iniciado 🚀";
+    }
+
+    function getISOWeek(date = new Date()) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+      const week1 = new Date(d.getFullYear(), 0, 4);
+      const weekNum = 1 + Math.round(((d - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+      return d.getFullYear() + "-W" + String(weekNum).padStart(2, "0");
+    }
+
+    // ─── COMPONENTS ───
+
+    function CheckItem({ checked, onChange, label, radio }) {
+      const base = "flex items-start gap-3 rounded-xl border p-3 text-sm cursor-pointer transition-colors duration-150 ";
+      const border = checked ? "border-emerald-500/40 bg-emerald-950/30" : "border-gray-700/60 bg-gray-800/30 hover:bg-gray-800/60";
+      const boxClass = radio ? "radio-box" : "check-box";
+      return html`
+        <label className=${base + border} onClick=${(e) => { e.preventDefault(); onChange(); }}>
+          <div className=${boxClass + (checked ? " checked" : "")} />
+          <span className=${checked ? "text-gray-300" : "text-gray-400"}>${label}</span>
+        </label>
+      `;
+    }
+
+    function ProgressBar({ percent, colorClass, height }) {
+      const h2 = height || "h-4";
+      const color = colorClass || "bg-gradient-to-r from-emerald-500 to-cyan-400";
+      return html`
+        <div className=${h2 + " w-full overflow-hidden rounded-full bg-gray-800"}>
+          <div className=${"progress-bar " + h2 + " rounded-full " + color} style=${{ width: percent + "%" }} />
+        </div>
+      `;
+    }
+
+    function StatCard({ icon, title, children }) {
+      return html`
+        <div className="card-hover rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+          <div className="mb-2 flex items-center gap-2 font-semibold text-gray-300">
+            <span>${icon}</span> ${title}
+          </div>
+          ${children}
+        </div>
+      `;
+    }
+
+    function MonthGrid({ year, month, monthName, history }) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const firstDay = new Date(year, month, 1);
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const startDow = (firstDay.getDay() + 6) % 7; // 0=Lun
+
+      const cells = [];
+      for (let i = 0; i < startDow; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const date = new Date(year, month, d);
+        const key = date.toISOString().split("T")[0];
+        const isFuture = date > today;
+        const isToday = date.getTime() === today.getTime();
+        const entry = history[key];
+        const progress = entry ? entry.progress || 0 : -1;
+        cells.push({ day: d, key, isFuture, isToday, progress });
+      }
+
+      return html`
+        <div>
+          <h3 className="text-center font-bold text-white mb-3 text-lg">${monthName} ${year}</h3>
+          <div className="grid grid-cols-7 gap-1">
+            ${["L", "M", "X", "J", "V", "S", "D"].map(d => html`
+              <div key=${d} className="text-center text-xs font-medium text-gray-500 pb-1">${d}</div>
+            `)}
+            ${cells.map((cell, i) => {
+              if (!cell) return html`<div key=${"e" + i} />`;
+              let bg = "bg-gray-800/50";
+              let text = "text-gray-500";
+              let ring = "";
+              let label = "";
+              if (cell.isToday) ring = " ring-2 ring-cyan-400";
+              if (cell.isFuture) {
+                bg = "bg-gray-800/20";
+                text = "text-gray-700";
+              } else if (cell.progress >= 100) {
+                bg = "bg-emerald-500/80";
+                text = "text-white";
+                label = "✓";
+              } else if (cell.progress >= 50) {
+                bg = "bg-yellow-600/50";
+                text = "text-yellow-200";
+                label = "~";
+              } else if (cell.progress >= 1) {
+                bg = "bg-orange-800/40";
+                text = "text-orange-300";
+                label = "·";
+              } else if (cell.progress === -1 && !cell.isFuture) {
+                bg = "bg-red-900/20";
+                text = "text-gray-500";
+                label = "✗";
+              }
+              const tooltip = cell.isFuture ? "" : cell.progress >= 0 ? cell.progress + "% completado" : "Sin registro";
+              return html`
+                <div key=${cell.key}
+                  className=${"relative flex flex-col items-center justify-center rounded-lg aspect-square " + bg + " " + text + ring}
+                  title=${tooltip}>
+                  <span className="text-sm font-semibold leading-none">${cell.day}</span>
+                  ${label && html`<span className="text-[10px] leading-none mt-0.5 opacity-80">${label}</span>`}
+                </div>
+              `;
+            })}
+          </div>
+        </div>
+      `;
+    }
+
+    function CalendarHeatmap({ history }) {
+      const today = new Date();
+      const year = today.getFullYear();
+      return html`
+        <div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <${MonthGrid} year=${year} month=${3} monthName="Abril" history=${history} />
+            <${MonthGrid} year=${year} month=${4} monthName="Mayo" history=${history} />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 text-xs text-gray-400">
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-emerald-500/80" /> <span>Día completo ✓</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-yellow-600/50" /> <span>Parcial ~</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-orange-800/40" /> <span>Poco avance ·</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-red-900/20" /> <span>Sin registro ✗</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-gray-800/20" /> <span>Próximo</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded ring-2 ring-cyan-400" /> <span>Hoy</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── MAIN APP ───
+
+    function App() {
+      const [selections, setSelections] = useState(() => readStorage("selections", {}));
+      const [history, setHistory] = useState(() => readStorage("history", []));
+      const [superCheck, setSuperCheck] = useState(() => readStorage("superCheck", {}));
+      const [veggies, setVeggies] = useState(() => readStorage("veggies", []));
+      const [veggieInput, setVeggieInput] = useState("");
+      const [dailyProgressHistory, setDailyProgressHistory] = useState(() => readStorage(DAILY_HISTORY_KEY, {}));
+      const [copyFeedback, setCopyFeedback] = useState(false);
+
+      // Creatine with weekly auto-reset
+      const currentWeek = getISOWeek();
+      const [creatineWeek, setCreatineWeek] = useState(() => readStorage("creatineWeek", currentWeek));
+      const [creatinaDaily, setCreatinaDaily] = useState(() => {
+        const storedWeek = readStorage("creatineWeek", null);
+        if (storedWeek !== currentWeek) {
+          localStorage.setItem("creatineWeek", JSON.stringify(currentWeek));
+          localStorage.setItem("creatinaDaily", JSON.stringify({}));
+          return {};
+        }
+        return readStorage("creatinaDaily", {});
+      });
+
+      useEffect(() => { localStorage.setItem("selections", JSON.stringify(selections)); }, [selections]);
+      useEffect(() => { localStorage.setItem("history", JSON.stringify(history)); }, [history]);
+      useEffect(() => { localStorage.setItem("superCheck", JSON.stringify(superCheck)); }, [superCheck]);
+      useEffect(() => { localStorage.setItem("veggies", JSON.stringify(veggies)); }, [veggies]);
+      useEffect(() => { localStorage.setItem("creatinaDaily", JSON.stringify(creatinaDaily)); }, [creatinaDaily]);
+      useEffect(() => { localStorage.setItem("creatineWeek", JSON.stringify(creatineWeek)); }, [creatineWeek]);
+      useEffect(() => { localStorage.setItem(DAILY_HISTORY_KEY, JSON.stringify(dailyProgressHistory)); }, [dailyProgressHistory]);
+
+      const selectOption = (mealId, stepLabel, option) => {
+        setSelections(prev => {
+          const current = prev[mealId]?.[stepLabel];
+          if (current === option) {
+            const updated = { ...prev, [mealId]: { ...prev[mealId] } };
+            delete updated[mealId][stepLabel];
+            return updated;
+          }
+          return { ...prev, [mealId]: { ...prev[mealId], [stepLabel]: option } };
+        });
+      };
+
+      const resetMeal = (mealId) => {
+        setSelections(prev => {
+          const updated = { ...prev };
+          delete updated[mealId];
+          return updated;
+        });
+      };
+
+      const isMealComplete = useCallback((meal) => {
+        const sel = selections[meal.id] || {};
+        return meal.steps.every(step => step.label === "Extra" || sel[step.label]);
+      }, [selections]);
+
+      const completedMealsCount = meals.filter(isMealComplete).length;
+      const progress = Math.round((completedMealsCount / meals.length) * 100);
+      const streak = history.length;
+
+      const xp = useMemo(() => {
+        let total = 0;
+        if (isMealComplete(meals[0])) total += 10;
+        if (isMealComplete(meals[1])) total += 15;
+        if (isMealComplete(meals[2])) total += 10;
+        if (progress === 100) total += 10;
+        total += history.length * 5;
+        return total;
+      }, [progress, history, isMealComplete]);
+
+      const level = getLevelFromXp(xp);
+
+      const feedback = useMemo(() => {
+        if (progress === 100) return "Vas increíble. Día perfecto, sigue así. ⚡";
+        if (progress >= 70) return "Muy bien. Ya casi lo completas, cierra fuerte el día. 💪";
+        return "Enfócate en la siguiente comida y retoma el ritmo. 🌱";
+      }, [progress]);
+
+      const adherence = useMemo(() => {
+        const values = Object.values(dailyProgressHistory);
+        if (!values.length) return 0;
+        const avg = values.reduce((acc, item) => acc + (item.progress || 0), 0) / values.length;
+        return Math.round(avg);
+      }, [dailyProgressHistory]);
+
+      const proteinMission = useMemo(() => {
+        const completed = Object.values(dailyProgressHistory).filter(
+          item => item?.meals?.desayuno && item?.meals?.comida && item?.meals?.cena
+        ).length;
+        return { completed, goal: 7 };
+      }, [dailyProgressHistory]);
+
+      const weeklyMission = useMemo(() => {
+        const completed = Object.values(dailyProgressHistory).filter(item => item?.progress === 100).length;
+        return { completed, goal: 5 };
+      }, [dailyProgressHistory]);
+
+      const badges = useMemo(() => {
+        const list = [];
+        if (Object.keys(dailyProgressHistory).length >= 1) list.push("🥗 Clean Start");
+        if (history.length >= 3) list.push("🔥 Constancia");
+        if (Object.values(dailyProgressHistory).some(d => d.progress === 100)) list.push("💯 Perfect Day");
+        if (adherence >= 80) list.push("⚡ Disciplina");
+        return list;
+      }, [adherence, dailyProgressHistory, history]);
+
+      const saveDayProgress = () => {
+        const today = getToday();
+        const todayRecord = {
+          date: today,
+          progress,
+          meals: {
+            desayuno: isMealComplete(meals[0]),
+            comida: isMealComplete(meals[1]),
+            cena: isMealComplete(meals[2]),
+          },
+        };
+        setDailyProgressHistory(prev => ({ ...prev, [today]: todayRecord }));
+        if (progress === 100) {
+          setHistory(prev => prev.includes(today) ? prev : [...prev, today]);
+        }
+      };
+
+      const resetDayProgress = () => {
+        const today = getToday();
+        setSelections({});
+        setDailyProgressHistory(prev => {
+          const updated = { ...prev };
+          delete updated[today];
+          return updated;
+        });
+        setHistory(prev => prev.filter(day => day !== today));
+      };
+
+      const toggleSuper = (item) => {
+        setSuperCheck(prev => ({ ...prev, [item]: !prev[item] }));
+      };
+
+      const addVeggie = () => {
+        const value = veggieInput.trim();
+        if (!value || veggies.length >= 15) return;
+        if (veggies.includes(value)) { setVeggieInput(""); return; }
+        setVeggies(prev => [...prev, value]);
+        setVeggieInput("");
+      };
+
+      const removeVeggie = (veggie) => {
+        setVeggies(prev => prev.filter(v => v !== veggie));
+      };
+
+      const toggleDose = (day, dose) => {
+        setCreatinaDaily(prev => ({
+          ...prev,
+          [day]: { ...prev[day], [dose]: !prev?.[day]?.[dose] },
+        }));
+      };
+
+      const getDayProgress = (day) => {
+        const d = creatinaDaily[day] || {};
+        return Math.round((Object.values(d).filter(Boolean).length / 4) * 100);
+      };
+
+      const weeklyCreatineProgress = Math.round(
+        Array.from({ length: 7 }, (_, i) => getDayProgress(i + 1)).reduce((a, b) => a + b, 0) / 7
+      );
+
+      const copyShoppingList = async () => {
+        let text = "🛒 LISTA DE SÚPER\n\n";
+        meals.forEach(meal => {
+          text += meal.name.toUpperCase() + "\n";
+          meal.steps.forEach(step => {
+            step.options.forEach(opt => {
+              const checked = superCheck[opt] ? "✅" : "⬜";
+              text += checked + " " + opt + "\n";
+            });
+          });
+          text += "\n";
+        });
+        if (veggies.length > 0) {
+          text += "🥦 VERDURAS\n";
+          veggies.forEach(v => { text += "⬜ " + v + "\n"; });
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopyFeedback(true);
+          setTimeout(() => setCopyFeedback(false), 2000);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          setCopyFeedback(true);
+          setTimeout(() => setCopyFeedback(false), 2000);
+        }
+      };
+
+      const handleVeggieKeyDown = (e) => {
+        if (e.key === "Enter") { e.preventDefault(); addVeggie(); }
+      };
+
+      // ─── RENDER ───
+      return html`
+        <div className="mx-auto max-w-6xl grid gap-6">
+
+          ${/* ── HEADER ── */null}
+          <div className="rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-6">
+            <h1 className="text-3xl font-black tracking-tight md:text-4xl">
+              <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Misión 0 cachetes pa la foto</span> 😎
+            </h1>
+            <p className="mt-2 text-sm text-gray-500">Tu protocolo de alimentación con progreso, misiones, badges y adherencia.</p>
+          </div>
+
+          ${/* ── STAT CARDS ── */null}
+          <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">
+            <${StatCard} icon="🔥" title="Streak">
+              <p className="text-3xl font-black text-white">${streak}</p>
+              <p className="text-sm text-gray-500">días perfectos guardados</p>
+            <//>
+
+            <${StatCard} icon="⭐" title="XP">
+              <p className="text-3xl font-black bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">${xp}</p>
+              <p className="text-sm text-gray-500">${level}</p>
+            <//>
+
+            <${StatCard} icon="🎯" title="Adherencia">
+              <p className="text-3xl font-black text-white">${adherence}%</p>
+              <p className="text-sm text-gray-500">promedio histórico</p>
+            <//>
+
+            <${StatCard} icon="🏆" title="Badges">
+              <div className="flex flex-wrap gap-2">
+                ${badges.length ? badges.map(b => html`
+                  <span key=${b} className="rounded-full bg-emerald-900/50 px-2 py-1 text-xs font-medium text-emerald-300">${b}</span>
+                `) : html`<span className="text-sm text-gray-600">Aún no desbloqueados</span>`}
+              </div>
+            <//>
+          </div>
+
+          ${/* ── DAILY PROGRESS ── */null}
+          <div className="rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="font-bold text-white">Progreso diario</p>
+                <p className="text-sm text-gray-500">${feedback}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn-primary" onClick=${saveDayProgress}>📌 Registrar día</button>
+                <button className="btn-danger" onClick=${resetDayProgress}>Reset día</button>
+              </div>
+            </div>
+            <div className="mt-4">
+              <${ProgressBar} percent=${progress} />
+            </div>
+            <p className="mt-2 text-sm font-semibold text-emerald-400">${progress}%</p>
+            <p className="mt-1 text-xs text-gray-600">Los checkboxes se guardan automáticamente • Presiona "Registrar día" para confirmar tu progreso</p>
+          </div>
+
+          ${/* ── CALENDAR HEATMAP ── */null}
+          <div className="rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+            <h2 className="font-bold text-white mb-4">📅 Historial de actividad</h2>
+            <${CalendarHeatmap} history=${dailyProgressHistory} />
+          </div>
+
+          ${/* ── WEEKLY MISSIONS ── */null}
+          <div className="rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+            <h2 className="font-bold text-white">🎯 Misiones semanales</h2>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="rounded-xl bg-gray-800/60 border border-gray-700/50 p-4">
+                <p className="font-medium text-gray-300">Completa 5 días perfectos</p>
+                <div className="mt-2 flex items-center gap-3">
+                  <${ProgressBar} percent=${Math.min((weeklyMission.completed / weeklyMission.goal) * 100, 100)} height="h-2" />
+                  <span className="text-sm font-semibold text-emerald-400 whitespace-nowrap">${weeklyMission.completed}/${weeklyMission.goal}</span>
+                </div>
+              </div>
+              <div className="rounded-xl bg-gray-800/60 border border-gray-700/50 p-4">
+                <p className="font-medium text-gray-300">Cumple proteína 7 días</p>
+                <div className="mt-2 flex items-center gap-3">
+                  <${ProgressBar} percent=${Math.min((proteinMission.completed / proteinMission.goal) * 100, 100)} height="h-2" />
+                  <span className="text-sm font-semibold text-emerald-400 whitespace-nowrap">${proteinMission.completed}/${proteinMission.goal}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${/* ── MEAL CARDS ── */null}
+          <div className="grid gap-4 md:grid-cols-3">
+            ${meals.map(meal => html`
+              <div key=${meal.id} className="card-hover rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <h3 className="font-bold text-white">${meal.name}</h3>
+                  <button className="btn-outline text-xs" onClick=${() => resetMeal(meal.id)}>↺ Reset</button>
+                </div>
+                ${isMealComplete(meal) && html`
+                  <div className="mb-3 rounded-lg bg-emerald-900/30 border border-emerald-800/50 px-3 py-2 text-xs text-emerald-400 font-medium">
+                    ✅ Comida completada
+                  </div>
+                `}
+                <div className="space-y-4">
+                  ${meal.steps.map(step => html`
+                    <div key=${step.label}>
+                      <p className="mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">${step.label}</p>
+                      <div className="space-y-2">
+                        ${step.options.map(opt => html`
+                          <${CheckItem}
+                            key=${opt}
+                            checked=${selections?.[meal.id]?.[step.label] === opt}
+                            onChange=${() => selectOption(meal.id, step.label, opt)}
+                            label=${opt}
+                            radio=${step.options.length > 1}
+                          />
+                        `)}
+                      </div>
+                    </div>
+                  `)}
+                </div>
+              </div>
+            `)}
+          </div>
+
+          ${/* ── SHOPPING LIST ── */null}
+          <div className="rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-bold text-white">🛒 Lista de súper</h2>
+              <button className=${copyFeedback ? "btn-primary text-sm" : "btn-outline text-sm"} onClick=${copyShoppingList}>
+                ${copyFeedback ? "✅ Copiado!" : "📋 Copiar lista"}
+              </button>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              ${meals.map(meal => html`
+                <div key=${meal.id}>
+                  <h3 className="mb-2 font-semibold text-gray-300 text-sm">${meal.name}</h3>
+                  <div className="space-y-2">
+                    ${meal.steps.flatMap(s => s.options).map(item => html`
+                      <${CheckItem}
+                        key=${item}
+                        checked=${!!superCheck[item]}
+                        onChange=${() => toggleSuper(item)}
+                        label=${item}
+                      />
+                    `)}
+                  </div>
+                </div>
+              `)}
+            </div>
+
+            ${/* Veggies section */null}
+            <div className="mt-6 rounded-xl bg-emerald-950/30 border border-emerald-900/40 p-4">
+              <h3 className="font-semibold text-emerald-400">🥦 Verduras</h3>
+              <p className="mb-3 text-xs text-gray-500">Puedes agregar hasta 15 verduras personalizadas.</p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  value=${veggieInput}
+                  onInput=${(e) => setVeggieInput(e.target.value)}
+                  onKeyDown=${handleVeggieKeyDown}
+                  placeholder="Ej. brócoli"
+                  className="flex-1 rounded-xl border border-gray-700 bg-gray-800 p-2 px-3 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors"
+                />
+                <button className="btn-primary text-sm" onClick=${addVeggie} disabled=${!veggieInput.trim() || veggies.length >= 15}>
+                  Agregar
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-gray-600">${veggies.length}/15 verduras agregadas</p>
+              <div className="mt-3 space-y-2">
+                ${veggies.map(v => html`
+                  <div key=${v} className="flex items-center justify-between rounded-xl border border-gray-700/60 bg-gray-800/40 p-3 text-sm">
+                    <span className="text-gray-300">${v}</span>
+                    <button className="btn-ghost" onClick=${() => removeVeggie(v)}>🗑️</button>
+                  </div>
+                `)}
+              </div>
+            </div>
+          </div>
+
+          ${/* ── CREATINE PROTOCOL ── */null}
+          <div className="rounded-2xl bg-gray-900/80 backdrop-blur border border-gray-800 p-5">
+            <h2 className="font-bold text-white">⚡ Protocolo de creatina</h2>
+            <p className="text-xs text-gray-500 mt-1">Semana actual: ${currentWeek} • Se reinicia automáticamente cada lunes</p>
+            <div className="mt-3">
+              <${ProgressBar} percent=${weeklyCreatineProgress} colorClass="bg-gradient-to-r from-blue-500 to-cyan-400" />
+            </div>
+            <p className="mt-2 text-sm font-semibold text-cyan-400">Progreso semanal: ${weeklyCreatineProgress}%</p>
+
+            <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7">
+              ${Array.from({ length: 7 }, (_, i) => {
+                const day = i + 1;
+                const dayProg = getDayProgress(day);
+                return html`
+                  <div key=${day} className="rounded-xl border border-gray-700/50 bg-gray-800/40 p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-semibold text-sm text-gray-300">${dayNames[i]}</p>
+                      <span className="text-xs font-medium text-cyan-400">${dayProg}%</span>
+                    </div>
+                    <div className="mb-2">
+                      <${ProgressBar} percent=${dayProg} height="h-1.5" colorClass="bg-gradient-to-r from-blue-500 to-cyan-400" />
+                    </div>
+                    <div className="space-y-1.5">
+                      ${doses.map(d => html`
+                        <${CheckItem}
+                          key=${d}
+                          checked=${!!creatinaDaily?.[day]?.[d]}
+                          onChange=${() => toggleDose(day, d)}
+                          label=${d}
+                        />
+                      `)}
+                    </div>
+                  </div>
+                `;
+              })}
+            </div>
+
+            <p className="mt-4 text-sm text-gray-500">
+              Las tomas de comida, 5 pm y cena: 1 vaso de agua + 1 medida de creatina.
+            </p>
+          </div>
+
+          ${/* ── FOOTER ── */null}
+          <div className="text-center text-xs text-gray-700 pb-4">
+            Se les acabó su cachetón 💪
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── MOUNT ───
+    createRoot(document.getElementById("root")).render(html`<${App} />`);
+  </script>
+</body>
+</html>
